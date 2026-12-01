@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="wrap" style="max-width:400px;padding-top:56px">
+  <div class="card">
+    <h2 style="margin:0 0 14px">{{ "Log in" if mode == "login" else "Create your workspace" }}</h2>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <form method="post" action="/{{ mode }}">
+      {% if mode == "register" %}
+      <label>Brand or agency name</label><input name="name" required style="margin-bottom:12px">
+      {% endif %}
+      <label>Username</label><input name="username" required autocomplete="username" style="margin-bottom:12px">
+      <label>Password</label><input name="password" type="password" required autocomplete="current-password" style="margin-bottom:16px">
+      <button class="primary" style="width:100%">{{ "Log in" if mode == "login" else "Create workspace" }}</button>
+    </form>
+    {% if mode == "login" %}<p style="color:var(--mute);font-size:13px;margin:14px 0 0">Demo: <code>demo</code> / <code>demo1234</code></p>{% endif %}
+  </div>
+</div>
+{% endblock %}

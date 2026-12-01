@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PostDesk{% endblock %}</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e4e2db;--brand:#d9482b;--brand-d:#b83a21;--ok:#1f8a4c;--warn:#b7791f;--bad:#c0392b;--blue:#2b6cb0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+a{color:var(--brand)}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+header.top{background:var(--card);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{font-weight:800;font-size:19px;letter-spacing:-.3px;text-decoration:none;color:var(--ink)}
+.logo b{color:var(--brand)}
+nav a{margin-left:16px;text-decoration:none;color:var(--mute);font-weight:500}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:8px;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:#c9c6bb}
+.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.primary:hover{background:var(--brand-d);border-color:var(--brand-d)}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:#eee;color:#555}
+.s-draft{background:#ececea;color:#555}.s-pending_approval{background:#fdf0d5;color:var(--warn)}
+.s-approved{background:#dcf3e5;color:var(--ok)}.s-changes_requested{background:#fbe0dc;color:var(--bad)}
+.s-published{background:#dbe9f8;color:var(--blue)}
+input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:84px}
+label{font-size:13px;color:var(--mute);font-weight:600;display:block;margin-bottom:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.err{background:#fbe0dc;color:var(--bad);padding:9px 12px;border-radius:8px;margin-bottom:12px}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="/">Post<b>Desk</b></a>
+  <nav>{% block nav %}<a href="/login">Log in</a><a href="/register">Sign up</a>{% endblock %}</nav>
+</div></header>
+{% block body %}{% endblock %}
+</body>
+</html>

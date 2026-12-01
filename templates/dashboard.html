@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - {{ ws.brand_name or ws.name }}{% endblock %}
+{% block nav %}<span style="color:var(--mute)">{{ ws.name }}</span><a href="/logout">Log out</a>{% endblock %}
+{% block head %}
+<style>
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:110px}
+.stat b{font-size:22px;display:block}
+.stat span{color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.copy{display:flex;gap:8px;margin-top:6px}
+.copy input{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#faf9f6}
+.day{font-weight:700;margin:26px 0 8px;color:var(--mute);font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.post{margin-bottom:12px}
+.row{display:grid;grid-template-columns:140px 120px 100px;gap:10px;margin-bottom:10px}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.count{font-size:12px;color:var(--mute);text-align:right;margin-top:3px}
+.count.over{color:var(--bad);font-weight:700}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.note{font-size:13px;background:#fbe0dc;color:var(--bad);padding:7px 10px;border-radius:8px;margin-bottom:10px}
+.danger{color:var(--bad)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+dialog{border:1px solid var(--line);border-radius:14px;padding:20px;width:min(520px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.saved{color:var(--ok);font-size:13px;margin-left:6px;opacity:0;transition:opacity .2s}
+.saved.show{opacity:1}
+@media(max-width:600px){.row{grid-template-columns:1fr 1fr}}
+</style>
+{% endblock %}
+{% block body %}
+<div class="wrap" style="padding-bottom:70px">
+
+  <div class="card" style="margin-top:22px">
+    <b>Connect Claude</b>
+    <div style="color:var(--mute);font-size:13px">Claude &rarr; Settings &rarr; Connectors &rarr; Add custom connector &rarr; paste this URL. Keep it private, it is your key.</div>
+    <div class="copy"><input id="mcpurl" readonly value="{{ mcp_url }}"><button onclick="copyText('mcpurl', this)">Copy</button></div>
+    <div style="margin-top:12px"><b>Client review link</b> <span style="color:var(--mute);font-size:13px">(no login needed)</span></div>
+    <div class="copy"><input id="revurl" readonly value="{{ review_url }}"><button onclick="copyText('revurl', this)">Copy</button></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>{{ counts.total }}</b><span>Total</span></div>
+    <div class="stat"><b>{{ counts.draft }}</b><span>Draft</span></div>
+    <div class="stat"><b>{{ counts.pending_approval }}</b><span>Waiting</span></div>
+    <div class="stat"><b>{{ counts.approved }}</b><span>Approved</span></div>
+    <div class="stat"><b>{{ counts.changes_requested }}</b><span>Changes</span></div>
+    <div class="stat"><b>{{ counts.published }}</b><span>Published</span></div>
+  </div>
+
+  <div class="card" style="margin-bottom:6px">
+    <b>Brand voice</b> <span style="color:var(--mute);font-size:13px">Claude reads this every chat</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+      <div><label>Voice</label><input id="b-voice" value="{{ ws.brand_voice }}" placeholder="Warm, playful, short sentences"></div>
+      <div><label>Audience</label><input id="b-aud" value="{{ ws.audience }}" placeholder="Who you talk to"></div>
+    </div>
+    <div style="margin-top:8px"><button onclick="saveBrand(this)">Save brand</button><span class="saved" id="brand-saved">Saved</span></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="primary" onclick="sendApproval()">Send all drafts for approval</button>
+    <a class="btn" href="/export.csv">Export CSV</a>
+    <button onclick="document.getElementById('newpost').showModal()">+ New post</button>
+  </div>
+
+  {% if not posts %}
+  <div class="card" style="margin-top:20px;text-align:center;color:var(--mute)">
+    No posts yet. Open Claude and say: <i>"Plan 2 weeks of Instagram and LinkedIn posts for my brand using PostDesk."</i>
+  </div>
+  {% endif %}
+
+  {% set ns = namespace(day="") %}
+  {% for p in posts %}
+    {% if p.scheduled_date != ns.day %}{% set ns.day = p.scheduled_date %}<div class="day">{{ p.scheduled_date }}</div>{% endif %}
+    <div class="card post" id="post-{{ p.id }}" data-id="{{ p.id }}">
+      <div class="meta">
+        <span class="badge s-{{ p.status }}" id="badge-{{ p.id }}">{{ p.status.replace("_", " ") }}</span>
+        <span style="color:var(--mute);font-size:12px">added by {{ p.created_by }}</span>
+      </div>
+      {% if p.status == "changes_requested" and p.client_comment %}<div class="note">Client says: {{ p.client_comment }}</div>{% endif %}
+      {% if p.status == "approved" and p.client_comment %}<div style="font-size:13px;color:var(--mute);margin-bottom:8px">Client note: {{ p.client_comment }}</div>{% endif %}
+      <div class="row">
+        <div><label>Platform</label>
+          <select class="f-platform" onchange="count({{ p.id }})">
+            {% for k in limits %}<option value="{{ k }}" {{ "selected" if k == p.platform }}>{{ k }}</option>{% endfor %}
+          </select></div>
+        <div><label>Date</label><input class="f-date" type="date" value="{{ p.scheduled_date }}"></div>
+        <div><label>Time</label><input class="f-time" type="time" value="{{ p.scheduled_time }}"></div>
+      </div>
+      <label>Post</label>
+      <textarea class="f-content" oninput="count({{ p.id }})">{{ p.content }}</textarea>
+      <div class="count" id="count-{{ p.id }}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
+        <div><label>Hashtags</label><input class="f-tags" value="{{ p.hashtags }}"></div>
+        <div><label>Image idea</label><input class="f-img" value="{{ p.image_idea }}"></div>
+      </div>
+      <div class="actions">
+        <button class="primary" onclick="savePost({{ p.id }}, this)">Save changes</button>
+        {% if p.status != "published" %}<button onclick="setStatus({{ p.id }}, 'published')">Mark published</button>{% endif %}
+        {% if p.status == "published" %}<button onclick="setStatus({{ p.id }}, 'draft')">Back to draft</button>{% endif %}
+        <button class="danger" onclick="delPost({{ p.id }})">Delete</button>
+        <span class="saved" id="saved-{{ p.id }}">Saved</span>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<dialog id="newpost">
+  <h3 style="margin-top:0">New post</h3>
+  <div class="row" style="grid-template-columns:1fr 1fr 1fr">
+    <div><label>Platform</label><select id="n-platform">{% for k in limits %}<option>{{ k }}</option>{% endfor %}</select></div>
+    <div><label>Date</label><input id="n-date" type="date"></div>
+    <div><label>Time</label><input id="n-time" type="time" value="10:00"></div>
+  </div>
+  <label>Post</label><textarea id="n-content"></textarea>
+  <div style="margin-top:8px"><label>Hashtags</label><input id="n-tags"></div>
+  <div id="n-err" class="err" style="display:none;margin-top:10px"></div>
+  <div class="actions"><button class="primary" onclick="addPost()">Add post</button><button onclick="document.getElementById('newpost').close()">Cancel</button></div>
+</dialog>
+
+<script>
+const LIMITS = {{ limits | tojson }};
+function copyText(id, btn){const el=document.getElementById(id);el.select();navigator.clipboard.writeText(el.value);const t=btn.textContent;btn.textContent="Copied";setTimeout(()=>btn.textContent=t,1200)}
+async function api(method, url, body){
+  const r = await fetch(url,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const data = await r.json().catch(()=>({}));
+  if(r.status===401){location="/login";return}
+  if(!r.ok) throw new Error(data.error||"Something went wrong");
+  return data;
+}
+function count(id){
+  const c=document.getElementById("post-"+id);
+  const plat=c.querySelector(".f-platform").value, n=c.querySelector(".f-content").value.length, lim=LIMITS[plat];
+  const el=document.getElementById("count-"+id);
+  el.textContent=n+" / "+lim.toLocaleString()+" characters";
+  el.className="count"+(n>lim?" over":"");
+}
+document.querySelectorAll(".post").forEach(p=>count(p.dataset.id));
+function flash(id){const s=document.getElementById(id);s.classList.add("show");setTimeout(()=>s.classList.remove("show"),1500)}
+async function savePost(id){
+  const c=document.getElementById("post-"+id);
+  try{
+    await api("PATCH","/api/posts/"+id,{
+      platform:c.querySelector(".f-platform").value,
+      scheduled_date:c.querySelector(".f-date").value,
+      scheduled_time:c.querySelector(".f-time").value,
+      content:c.querySelector(".f-content").value,
+      hashtags:c.querySelector(".f-tags").value,
+      image_idea:c.querySelector(".f-img").value||" "
+    });
+    flash("saved-"+id); setTimeout(()=>location.reload(),600);
+  }catch(e){alert(e.message)}
+}
+async function setStatus(id,status){try{await api("POST","/api/posts/"+id+"/status",{status});location.reload()}catch(e){alert(e.message)}}
+async function delPost(id){if(!confirm("Delete this post?"))return;await api("DELETE","/api/posts/"+id);location.reload()}
+async function sendApproval(){
+  const r=await api("POST","/api/send-approval");
+  alert(r.sent+" post(s) sent for approval. Share the client review link above.");location.reload();
+}
+async function saveBrand(){
+  await api("POST","/api/brand",{brand_voice:document.getElementById("b-voice").value,audience:document.getElementById("b-aud").value});
+  flash("brand-saved");
+}
+async function addPost(){
+  const err=document.getElementById("n-err");err.style.display="none";
+  try{
+    await api("POST","/api/posts",{
+      platform:document.getElementById("n-platform").value,
+      scheduled_date:document.getElementById("n-date").value,
+      scheduled_time:document.getElementById("n-time").value,
+      content:document.getElementById("n-content").value,
+      hashtags:document.getElementById("n-tags").value
+    });
+    location.reload();
+  }catch(e){err.textContent=e.message;err.style.display="block"}
+}
+</script>
+{% endblock %}

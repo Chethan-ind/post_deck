@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="wrap" style="padding-top:64px;padding-bottom:64px;max-width:760px">
+  <h1 style="font-size:44px;line-height:1.1;letter-spacing:-1.2px;margin:0 0 14px">Your social media calendar.<br>Written by <span style="color:var(--brand)">your Claude</span>.</h1>
+  <p style="font-size:18px;color:var(--mute);margin:0 0 26px">Tell Claude "plan a month of posts for my cafe". The posts land here as drafts. You edit them, your client approves with one link, and you export the final calendar. No AI is built into PostDesk, so there is no AI bill.</p>
+  <a class="btn primary" href="/register">Create a workspace</a>
+  <a class="btn" href="/login" style="margin-left:8px">Log in</a>
+  <div class="card" style="margin-top:36px">
+    <b>Try the demo</b><br>
+    <span style="color:var(--mute)">Username <code>demo</code> &nbsp; Password <code>demo1234</code></span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px">
+    <div class="card"><b>1. Claude writes</b><br><span style="color:var(--mute)">Captions, hashtags, dates and image ideas, in your brand voice.</span></div>
+    <div class="card"><b>2. You edit</b><br><span style="color:var(--mute)">Fix words, move dates, watch character limits per platform.</span></div>
+    <div class="card"><b>3. Client approves</b><br><span style="color:var(--mute)">A public link. No login. Comments go back to Claude.</span></div>
+  </div>
+</div>
+{% endblock %}

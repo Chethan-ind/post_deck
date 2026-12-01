@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Review posts - {{ ws.brand_name or ws.name }}{% endblock %}
+{% block nav %}<span style="color:var(--mute)">Client review</span>{% endblock %}
+{% block body %}
+<div class="wrap" style="max-width:720px;padding-top:28px;padding-bottom:60px">
+  <h1 style="margin:0 0 4px;letter-spacing:-.5px">{{ ws.brand_name or ws.name }}</h1>
+  <p style="color:var(--mute);margin:0 0 18px">Please review the posts below. Approve what looks good, or request changes with a short note.</p>
+  {% set pending = posts | selectattr("status", "equalto", "pending_approval") | list %}
+  {% if pending %}
+  <form method="post" action="/review/{{ slug }}/decide" style="margin-bottom:18px">
+    <input type="hidden" name="decision" value="approve_all">
+    <button class="primary">Approve all {{ pending | length }} waiting posts</button>
+  </form>
+  {% endif %}
+  {% if not posts %}<div class="card">Nothing to review yet. Check back soon.</div>{% endif %}
+  {% for p in posts %}
+  <div class="card" style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span><b style="text-transform:capitalize">{{ p.platform }}</b> <span style="color:var(--mute)">&middot; {{ p.scheduled_date }} {{ p.scheduled_time }}</span></span>
+      <span class="badge s-{{ p.status }}">{{ p.status.replace("_", " ") }}</span>
+    </div>
+    <div style="white-space:pre-wrap">{{ p.content }}</div>
+    {% if p.hashtags %}<div style="color:var(--blue);margin-top:6px">{{ p.hashtags }}</div>{% endif %}
+    {% if p.image_idea %}<div style="color:var(--mute);margin-top:8px;font-size:13px">Visual: {{ p.image_idea }}</div>{% endif %}
+    {% if p.client_comment %}<div style="margin-top:8px;font-size:13px;background:#fbf7ee;padding:7px 10px;border-radius:8px">Your note: {{ p.client_comment }}</div>{% endif %}
+    {% if p.status in ("pending_approval", "approved", "changes_requested") %}
+    <form method="post" action="/review/{{ slug }}/decide" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <input type="hidden" name="post_id" value="{{ p.id }}">
+      <input name="comment" placeholder="Note for changes (optional)" style="flex:1;min-width:200px">
+      <button name="decision" value="approve" class="primary">Approve</button>
+      <button name="decision" value="changes">Request changes</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
